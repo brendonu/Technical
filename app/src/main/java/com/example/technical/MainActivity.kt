@@ -25,18 +25,30 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.Column
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
         setContent {
             TechnicalTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    TopPanel(
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                    DrawingCanvas(modifier = Modifier.fillMaxSize())
+                    val lines = remember { mutableStateListOf<Line>() }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    ) {
+                        TopPanel(onClear = {lines.clear() })
+
+                        DrawingCanvas(
+                            modifier = Modifier.weight(1f),
+                            lines = lines
+                        )
+                    }
                 }
             }
         }
@@ -51,22 +63,18 @@ fun changeBrushColor() {
     // Change brush color
 }
 
-fun clearCanvas() {
-    // Clear all drawings
-}
-
 fun enableEraser() {
     // Enable eraser mode
 }
 @Composable
-fun TopPanel(modifier: Modifier = Modifier) {
+fun TopPanel(modifier: Modifier = Modifier, onClear: () -> Unit) {
     Row(
         modifier = modifier.fillMaxWidth().statusBarsPadding(),
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         Button(onClick = { changeBrushSize() }) { Text("Brush size") }
         Button(onClick = { changeBrushColor() }) { Text("Brush color") }
-        Button(onClick = { clearCanvas() }) { Text("Clear") }
+        Button(onClick = onClear) { Text("Clear") }
         Button(onClick = { enableEraser() }) { Text("Eraser") }
     }
 }
@@ -77,8 +85,7 @@ data class Line(
 )
 
 @Composable
-fun DrawingCanvas(modifier: Modifier = Modifier) {
-    val lines = remember { mutableStateListOf<Line>() }
+fun DrawingCanvas(modifier: Modifier = Modifier, lines: MutableList<Line>) {
 
     Canvas(modifier = modifier.fillMaxSize().pointerInput(Unit){
         detectDragGestures { change, _ ->
@@ -105,7 +112,15 @@ fun DrawingCanvas(modifier: Modifier = Modifier) {
 @Composable
 fun GreetingPreview() {
     TechnicalTheme {
-        TopPanel()
-        DrawingCanvas()
+        val lines = remember { mutableStateListOf<Line>() }
+
+        Column(modifier = Modifier.fillMaxSize()) {
+            TopPanel(onClear = { lines.clear() })
+
+            DrawingCanvas(
+                modifier = Modifier.weight(1f),
+                lines = lines
+            )
+        }
     }
 }
