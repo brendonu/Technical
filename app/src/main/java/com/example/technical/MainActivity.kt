@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
                     val lines = remember { mutableStateListOf<Line>() }
                     val isErasing = remember { mutableStateOf(false) }
                     val brushSize = remember { mutableFloatStateOf(5f) }
+                    val brushColor = remember { mutableStateOf(Color.Black) }
 
                     Column(
                         modifier = Modifier
@@ -54,14 +55,16 @@ class MainActivity : ComponentActivity() {
                         TopPanel(
                             onClear = {lines.clear() },
                             isErasing = isErasing,
-                            brushSize = brushSize
+                            brushSize = brushSize,
+                            brushColor = brushColor
                         )
 
                         DrawingCanvas(
                             modifier = Modifier.weight(1f),
                             lines = lines,
                             isErasing = isErasing,
-                            brushSize = brushSize
+                            brushSize = brushSize,
+                            brushColor = brushColor
                         )
                     }
                 }
@@ -71,20 +74,18 @@ class MainActivity : ComponentActivity() {
 }
 
 
-fun changeBrushColor() {
-    // Change brush color
-}
-
-
 @Composable
 fun TopPanel(
     modifier: Modifier = Modifier,
     onClear: () -> Unit,
     isErasing: MutableState<Boolean>,
-    brushSize: MutableState<Float>
+    brushSize: MutableState<Float>,
+    brushColor: MutableState<Color>
 
 ) {
     val menuOpen = remember { mutableStateOf(false) }
+    val colorMenuOpen = remember { mutableStateOf(false) }
+
     Row(
         modifier = modifier.fillMaxWidth().statusBarsPadding(),
         horizontalArrangement = Arrangement.SpaceEvenly
@@ -120,7 +121,43 @@ fun TopPanel(
 
         }
 
-        Button(onClick = { changeBrushColor() }) { Text("Brush color") }
+        Box{
+            Button(onClick = { colorMenuOpen.value = true }) { Text("Brush color") }
+            DropdownMenu(
+                expanded = colorMenuOpen.value,
+                onDismissRequest = { colorMenuOpen.value = false }
+            ){
+                DropdownMenuItem(
+                    text = { Text("Black") },
+                    onClick = {
+                        brushColor.value = Color.Black
+                        colorMenuOpen.value = false
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Red") },
+                    onClick = {
+                        brushColor.value = Color.Red
+                        colorMenuOpen.value = false
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Green") },
+                    onClick = {
+                        brushColor.value = Color.Green
+                        colorMenuOpen.value = false
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Blue") },
+                    onClick = {
+                        brushColor.value = Color.Blue
+                        colorMenuOpen.value = false
+                    }
+                )
+
+            }
+        }
 
         Button(onClick = onClear) { Text("Clear") }
 
@@ -140,7 +177,8 @@ fun DrawingCanvas(
     modifier: Modifier = Modifier,
     lines: MutableList<Line>,
     isErasing: MutableState<Boolean>,
-    brushSize: MutableState<Float>
+    brushSize: MutableState<Float>,
+    brushColor: MutableState<Color>
 ) {
 
     Canvas(modifier = modifier
@@ -151,7 +189,7 @@ fun DrawingCanvas(
             val start = change.previousPosition
             val end = change.position
             val color = if (isErasing.value)
-                Color.White else Color.Black
+                Color.White else brushColor.value
             val strokeWidth = if (isErasing.value)
                 50f else brushSize.value
 
@@ -179,19 +217,22 @@ fun GreetingPreview() {
         val lines = remember { mutableStateListOf<Line>() }
         val isErasing = remember { mutableStateOf(false) }
         val brushSize = remember { mutableFloatStateOf(5f) }
+        val brushColor = remember { mutableStateOf(Color.Black) }
 
         Column(modifier = Modifier.fillMaxSize()) {
             TopPanel(
                 onClear = { lines.clear() },
                 isErasing = isErasing,
-                brushSize = brushSize
+                brushSize = brushSize,
+                brushColor = brushColor
             )
 
             DrawingCanvas(
                 modifier = Modifier.weight(1f),
                 lines = lines,
                 isErasing = isErasing,
-                brushSize = brushSize
+                brushSize = brushSize,
+                brushColor = brushColor
             )
         }
     }
