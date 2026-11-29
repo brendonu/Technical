@@ -18,7 +18,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,10 +36,27 @@ class MainActivity : ComponentActivity() {
                     TopPanel(
                         modifier = Modifier.padding(innerPadding)
                     )
+                    DrawingCanvas(modifier = Modifier.fillMaxSize())
                 }
             }
         }
     }
+}
+
+fun changeBrushSize() {
+    // Change brush size
+}
+
+fun changeBrushColor() {
+    // Change brush color
+}
+
+fun clearCanvas() {
+    // Clear all drawings
+}
+
+fun enableEraser() {
+    // Enable eraser mode
 }
 @Composable
 fun TopPanel(modifier: Modifier = Modifier) {
@@ -41,17 +64,48 @@ fun TopPanel(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth().statusBarsPadding(),
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
-        Button(onClick = { /* TODO */ }) { Text("Brush size") }
-        Button(onClick = { /* TODO */ }) { Text("Brush color") }
-        Button(onClick = { /* TODO */ }) { Text("Clear") }
-        Button(onClick = { /* TODO */ }) { Text("Eraser") }
+        Button(onClick = { changeBrushSize() }) { Text("Brush size") }
+        Button(onClick = { changeBrushColor() }) { Text("Brush color") }
+        Button(onClick = { clearCanvas() }) { Text("Clear") }
+        Button(onClick = { enableEraser() }) { Text("Eraser") }
     }
 }
+
+data class Line(
+    val start: Offset,
+    val end: Offset
+)
+
+@Composable
+fun DrawingCanvas(modifier: Modifier = Modifier) {
+    val lines = remember { mutableStateListOf<Line>() }
+
+    Canvas(modifier = modifier.fillMaxSize().pointerInput(Unit){
+        detectDragGestures { change, _ ->
+            val start = change.previousPosition
+            val end = change.position
+            lines.add(Line(start, end))
+            change.consume()
+        }
+    }
+
+    ) {
+        for (line in lines) {
+            drawLine(
+                color = Color.Black,
+                start = line.start,
+                end = line.end,
+                strokeWidth = 5f
+            )
+        }
+    }
+    }
 
 @Preview(showBackground = true)
 @Composable
 fun GreetingPreview() {
     TechnicalTheme {
         TopPanel()
+        DrawingCanvas()
     }
 }
