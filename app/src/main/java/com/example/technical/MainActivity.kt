@@ -26,6 +26,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,17 +38,21 @@ class MainActivity : ComponentActivity() {
             TechnicalTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     val lines = remember { mutableStateListOf<Line>() }
+                    val isErasing = remember { mutableStateOf(false) }
 
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(innerPadding)
                     ) {
-                        TopPanel(onClear = {lines.clear() })
+                        TopPanel(onClear = {lines.clear() },
+                        isErasing = isErasing
+                        )
 
                         DrawingCanvas(
                             modifier = Modifier.weight(1f),
-                            lines = lines
+                            lines = lines,
+                            isErasing = isErasing
                         )
                     }
                 }
@@ -67,7 +73,7 @@ fun enableEraser() {
     // Enable eraser mode
 }
 @Composable
-fun TopPanel(modifier: Modifier = Modifier, onClear: () -> Unit) {
+fun TopPanel(modifier: Modifier = Modifier, onClear: () -> Unit, isErasing: MutableState<Boolean>) {
     Row(
         modifier = modifier.fillMaxWidth().statusBarsPadding(),
         horizontalArrangement = Arrangement.SpaceEvenly
@@ -75,23 +81,33 @@ fun TopPanel(modifier: Modifier = Modifier, onClear: () -> Unit) {
         Button(onClick = { changeBrushSize() }) { Text("Brush size") }
         Button(onClick = { changeBrushColor() }) { Text("Brush color") }
         Button(onClick = onClear) { Text("Clear") }
-        Button(onClick = { enableEraser() }) { Text("Eraser") }
+        Button(onClick = { isErasing.value = !isErasing.value }) { Text(if (isErasing.value) "Draw" else "Eraser") }
     }
 }
 
 data class Line(
     val start: Offset,
-    val end: Offset
+    val end: Offset,
+    val color: Color,
+    val strokeWidth: Float = 5f
 )
 
 @Composable
-fun DrawingCanvas(modifier: Modifier = Modifier, lines: MutableList<Line>) {
+fun DrawingCanvas(modifier: Modifier = Modifier, lines: MutableList<Line>, isErasing: MutableState<Boolean>) {
 
-    Canvas(modifier = modifier.fillMaxSize().pointerInput(Unit){
+    Canvas(modifier = modifier
+        .fillMaxSize()
+        .background(Color.White)
+        .pointerInput(Unit){
         detectDragGestures { change, _ ->
             val start = change.previousPosition
             val end = change.position
-            lines.add(Line(start, end))
+            val color = if (isErasing.value)
+                Color.White else Color.Black
+            val strokeWidth = if (isErasing.value)
+                50f else 5f
+
+            lines.add(Line(start, end, color, strokeWidth))
             change.consume()
         }
     }
@@ -99,10 +115,10 @@ fun DrawingCanvas(modifier: Modifier = Modifier, lines: MutableList<Line>) {
     ) {
         for (line in lines) {
             drawLine(
-                color = Color.Black,
+                color = line.color,
                 start = line.start,
                 end = line.end,
-                strokeWidth = 5f
+                strokeWidth = line.strokeWidth
             )
         }
     }
@@ -113,13 +129,18 @@ fun DrawingCanvas(modifier: Modifier = Modifier, lines: MutableList<Line>) {
 fun GreetingPreview() {
     TechnicalTheme {
         val lines = remember { mutableStateListOf<Line>() }
+        val isErasing = remember { mutableStateOf(false) }
 
         Column(modifier = Modifier.fillMaxSize()) {
-            TopPanel(onClear = { lines.clear() })
+            TopPanel(
+                onClear = { lines.clear() },
+                isErasing = isErasing
+            )
 
             DrawingCanvas(
                 modifier = Modifier.weight(1f),
-                lines = lines
+                lines = lines,
+                isErasing = isErasing
             )
         }
     }
